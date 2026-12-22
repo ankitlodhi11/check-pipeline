@@ -13,11 +13,11 @@ stages:
           inputs:
             terraformVersion: '1.13.4'
         - task: TerraformTask@5
-        inputs:
-          provider: 'azurerm'
-          command: 'init'
-          workingDirectory: '$(System.DefaultWorkingDirectory)/environment/dev'
-          backendServiceArm: 'ado-data-p'
-          backendAzureRmStorageAccountName: 'ado123492921'
-          backendAzureRmContainerName: 'tfstate'
-          backendAzureRmKey: 'dev.terraform.tfstate'
+          inputs:
+            provider: 'azurerm'
+            command: 'init'
+            workingDirectory: '$(System.DefaultWorkingDirectory)/environment/dev'
+            backendServiceArm: 'ado-data-p'
+            backendAzureRmStorageAccountName: 'ado123492921'
+            backendAzureRmContainerName: 'tfstate'
+            backendAzureRmKey: 'dev.terraform.tfstate'
