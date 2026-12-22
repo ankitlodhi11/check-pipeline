@@ -1,0 +1,23 @@
+trigger:
+- main
+pool: 
+ name: dhurander
+stages:
+  - stage: build
+    displayName: terrafrom init
+    jobs:
+      - job: 
+        displayName: terrafrom init
+        steps:
+        - task: TerraformInstaller@1
+          inputs:
+            terraformVersion: '1.13.4'
+        - task: TerraformTask@5
+        inputs:
+          provider: 'azurerm'
+          command: 'init'
+          workingDirectory: '$(System.DefaultWorkingDirectory)/environment/dev'
+          backendServiceArm: 'ado-data-p'
+          backendAzureRmStorageAccountName: 'ado123492921'
+          backendAzureRmContainerName: 'tfstate'
+          backendAzureRmKey: 'dev.terraform.tfstate'
