@@ -1,4 +1,3 @@
-```yaml
 trigger:
 - main
 
@@ -41,4 +40,3 @@ stages:
       displayName: 'Publish Quality Gate Result'
       inputs:
         pollingTimeoutSec: '300'
-```
