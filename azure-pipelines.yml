@@ -1,23 +1,317 @@
 trigger:
-- main
-pool: 
- name: dhurander
+  - main
+
+parameters:
+  - name: environment
+    displayName: 'Select Deployment Environment'
+    type: string
+    default: dev
+    values:
+      - dev
+      - uat
+      - prod
+
+  - name: runTerraform
+    displayName: 'Run Terraform'
+    type: boolean
+    default: true
+
+  - name: runSecurityScan
+    displayName: 'Run Checkov Security Scan'
+    type: boolean
+    default: true
+
+  - name: runSonarCloud
+    displayName: 'Run SonarCloud Analysis'
+    type: boolean
+    default: true
+
+pool:
+  name: dhurander
+
+variables:
+  workingDirectory: '$(System.DefaultWorkingDirectory)/environment/${{ parameters.environment }}'
+
+  # Azure Service Connection
+  azureServiceConnection: 'ado-data-p'
+
+  # SonarCloud Configuration
+  sonarServiceConnection: 'aks-test'
+  sonarOrganization: 'ankitdec329'
+  sonarProjectKey: 'ankitdec329_aks-nextops'
+  sonarProjectName: 'aks-nextops'
+
+  # Terraform Backend Configuration
+  backendAzureRmResourceGroupName: 'YOUR_STORAGE_RESOURCE_GROUP'
+  backendAzureRmStorageAccountName: 'ado123492921'
+  backendAzureRmContainerName: 'tfstate'
+  backendAzureRmKey: '${{ parameters.environment }}.terraform.tfstate'
+
 stages:
-  - stage: build
-    displayName: terrafrom init
-    jobs:
-      - job: 
-        displayName: terrafrom init
-        steps:
-        - task: TerraformInstaller@1
-          inputs:
-            terraformVersion: '1.13.4'
-        - task: TerraformTask@5
-          inputs:
-            provider: 'azurerm'
-            command: 'init'
-            workingDirectory: '$(System.DefaultWorkingDirectory)/environment/dev'
-            backendServiceArm: 'ado-data-p'
-            backendAzureRmStorageAccountName: 'ado123492921'
-            backendAzureRmContainerName: 'tfstate'
-            backendAzureRmKey: 'dev.terraform.tfstate'
+
+# ==========================================
+# STAGE 1: TERRAFORM VALIDATION
+# ==========================================
+
+- stage: Terraform_Validation
+  displayName: 'Terraform Validation'
+  condition: and(succeeded(), eq('${{ parameters.runTerraform }}', 'true'))
+
+  jobs:
+  - job: Terraform_Validate
+    displayName: 'Terraform Init and Validate'
+
+    steps:
+    - checkout: self
+
+    - task: TerraformInstaller@1
+      displayName: 'Install Terraform'
+      inputs:
+        terraformVersion: '1.13.4'
+
+    - task: TerraformTask@5
+      displayName: 'Terraform Init'
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        workingDirectory: '$(workingDirectory)'
+        backendServiceArm: '$(azureServiceConnection)'
+        backendAzureRmResourceGroupName: '$(backendAzureRmResourceGroupName)'
+        backendAzureRmStorageAccountName: '$(backendAzureRmStorageAccountName)'
+        backendAzureRmContainerName: '$(backendAzureRmContainerName)'
+        backendAzureRmKey: '$(backendAzureRmKey)'
+
+    - task: TerraformTask@5
+      displayName: 'Terraform Validate'
+      inputs:
+        provider: 'azurerm'
+        command: 'validate'
+        workingDirectory: '$(workingDirectory)'
+
+# ==========================================
+# STAGE 2: CHECKOV SECURITY SCAN
+# ==========================================
+
+- stage: Security_Scan
+  displayName: 'Checkov Security Scan'
+
+  dependsOn: Terraform_Validation
+
+  condition: |
+    and(
+      always(),
+      eq('${{ parameters.runSecurityScan }}', 'true')
+    )
+
+  jobs:
+  - job: Checkov
+    displayName: 'Checkov Scan'
+
+    steps:
+    - checkout: self
+
+    - task: PowerShell@2
+      displayName: 'Install Checkov'
+      inputs:
+        targetType: 'inline'
+        script: |
+          python -m pip install --upgrade pip
+          python -m pip install checkov
+
+    - task: PowerShell@2
+      displayName: 'Run Checkov Security Scan'
+      inputs:
+        targetType: 'inline'
+        script: |
+          checkov -d "$(workingDirectory)" `
+            --framework terraform `
+            -o cli
+
+# ==========================================
+# STAGE 3: SONARCLOUD ANALYSIS
+# ==========================================
+
+- stage: SonarCloud_Analysis
+  displayName: 'SonarCloud Analysis'
+
+  dependsOn:
+    - Terraform_Validation
+    - Security_Scan
+
+  condition: |
+    and(
+      always(),
+      eq('${{ parameters.runSonarCloud }}', 'true')
+    )
+
+  jobs:
+  - job: SonarCloud
+    displayName: 'SonarCloud Scan'
+
+    steps:
+    - checkout: self
+      fetchDepth: 0
+
+    - task: SonarCloudPrepare@4
+      displayName: 'Prepare SonarCloud'
+      inputs:
+        SonarCloud: '$(sonarServiceConnection)'
+        organization: '$(sonarOrganization)'
+        scannerMode: 'cli'
+        configMode: 'manual'
+        cliProjectKey: '$(sonarProjectKey)'
+        cliProjectName: '$(sonarProjectName)'
+        cliSources: 'environment'
+
+    - task: SonarCloudAnalyze@4
+      displayName: 'Run SonarCloud Analysis'
+
+    - task: SonarCloudPublish@4
+      displayName: 'Publish Quality Gate'
+      inputs:
+        pollingTimeoutSec: '300'
+
+# ==========================================
+# STAGE 4: TERRAFORM PLAN
+# ==========================================
+
+- stage: Terraform_Plan
+  displayName: 'Terraform Plan'
+
+  dependsOn:
+    - Terraform_Validation
+    - Security_Scan
+    - SonarCloud_Analysis
+
+  condition: |
+    and(
+      not(failed()),
+      not(canceled()),
+      eq('${{ parameters.runTerraform }}', 'true')
+    )
+
+  jobs:
+  - job: Plan
+    displayName: 'Terraform Plan'
+
+    steps:
+    - checkout: self
+
+    - task: TerraformInstaller@1
+      displayName: 'Install Terraform'
+      inputs:
+        terraformVersion: '1.13.4'
+
+    - task: TerraformTask@5
+      displayName: 'Terraform Init'
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        workingDirectory: '$(workingDirectory)'
+        backendServiceArm: '$(azureServiceConnection)'
+        backendAzureRmResourceGroupName: '$(backendAzureRmResourceGroupName)'
+        backendAzureRmStorageAccountName: '$(backendAzureRmStorageAccountName)'
+        backendAzureRmContainerName: '$(backendAzureRmContainerName)'
+        backendAzureRmKey: '$(backendAzureRmKey)'
+
+    - task: TerraformTask@5
+      displayName: 'Terraform Plan'
+      inputs:
+        provider: 'azurerm'
+        command: 'plan'
+        workingDirectory: '$(workingDirectory)'
+        commandOptions: '-input=false -out="$(Build.ArtifactStagingDirectory)/tfplan"'
+        environmentServiceNameAzureRM: '$(azureServiceConnection)'
+
+    - task: PublishPipelineArtifact@1
+      displayName: 'Publish Terraform Plan'
+      inputs:
+        targetPath: '$(Build.ArtifactStagingDirectory)'
+        artifact: 'tfplan'
+        publishLocation: 'pipeline'
+
+# ==========================================
+# STAGE 5: MANUAL APPROVAL
+# ==========================================
+
+- stage: Approval
+  displayName: 'Manual Approval'
+
+  dependsOn: Terraform_Plan
+
+  condition: |
+    and(
+      succeeded(),
+      eq('${{ parameters.runTerraform }}', 'true')
+    )
+
+  jobs:
+  - job: WaitForApproval
+    displayName: 'Wait for Approval'
+    pool: server
+    timeoutInMinutes: 1440
+
+    steps:
+    - task: ManualValidation@1
+      displayName: 'Approve Terraform Apply'
+      timeoutInMinutes: 1440
+      inputs:
+        notifyUsers: ''
+        instructions: |
+          Review the Terraform Plan artifact.
+          Approve to deploy infrastructure to ${{ parameters.environment }}.
+        onTimeout: 'reject'
+
+# ==========================================
+# STAGE 6: TERRAFORM APPLY
+# ==========================================
+
+- stage: Terraform_Apply
+  displayName: 'Terraform Apply'
+
+  dependsOn: Approval
+
+  condition: |
+    and(
+      succeeded(),
+      eq('${{ parameters.runTerraform }}', 'true')
+    )
+
+  jobs:
+  - job: Apply
+    displayName: 'Apply Infrastructure'
+
+    steps:
+    - checkout: self
+
+    - task: TerraformInstaller@1
+      displayName: 'Install Terraform'
+      inputs:
+        terraformVersion: '1.13.4'
+
+    - task: DownloadPipelineArtifact@2
+      displayName: 'Download Terraform Plan'
+      inputs:
+        artifact: 'tfplan'
+        path: '$(Pipeline.Workspace)/tfplan'
+
+    - task: TerraformTask@5
+      displayName: 'Terraform Init'
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        workingDirectory: '$(workingDirectory)'
+        backendServiceArm: '$(azureServiceConnection)'
+        backendAzureRmResourceGroupName: '$(backendAzureRmResourceGroupName)'
+        backendAzureRmStorageAccountName: '$(backendAzureRmStorageAccountName)'
+        backendAzureRmContainerName: '$(backendAzureRmContainerName)'
+        backendAzureRmKey: '$(backendAzureRmKey)'
+
+    - task: TerraformTask@5
+      displayName: 'Terraform Apply'
+      inputs:
+        provider: 'azurerm'
+        command: 'apply'
+        workingDirectory: '$(workingDirectory)'
+        commandOptions: '-input=false -auto-approve "$(Pipeline.Workspace)/tfplan/tfplan"'
+        environmentServiceNameAzureRM: '$(azureServiceConnection)'
