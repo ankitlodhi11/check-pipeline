@@ -38,8 +38,8 @@ variables:
   # SonarCloud Configuration
   sonarServiceConnection: 'aks-test'
   sonarOrganization: 'ankitdec329'
-  sonarProjectKey: 'ankitdec329_aks-nextops'
-  sonarProjectName: 'aks-nextops'
+  sonarProjectKey: 'ankitdec329_check-pipeline'
+  sonarProjectName: 'ankitdec329'
 
   # Terraform Backend Configuration
   backendAzureRmResourceGroupName: 'rajeev-state-file'
