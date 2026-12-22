@@ -42,7 +42,7 @@ variables:
   sonarProjectName: 'aks-nextops'
 
   # Terraform Backend Configuration
-  backendAzureRmResourceGroupName: 'YOUR_STORAGE_RESOURCE_GROUP'
+  backendAzureRmResourceGroupName: 'rajeev-state-file'
   backendAzureRmStorageAccountName: 'ado123492921'
   backendAzureRmContainerName: 'tfstate'
   backendAzureRmKey: '${{ parameters.environment }}.terraform.tfstate'
