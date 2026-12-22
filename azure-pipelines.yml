@@ -36,7 +36,7 @@ variables:
   azureServiceConnection: 'ado-data-p'
 
   # SonarCloud Configuration
-  sonarServiceConnection: 'aks-test'
+  sonarServiceConnection: 'new-data-link'
   sonarOrganization: 'ankitdec329'
   sonarProjectKey: 'ankitdec329_check-pipeline'
   sonarProjectName: 'check-pipeline'
