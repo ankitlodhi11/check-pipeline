@@ -1,0 +1,44 @@
+```yaml
+trigger:
+- main
+
+pool:
+  name: dhurander
+
+variables:
+  sonarServiceConnection: 'new-data-link'
+  sonarOrganization: 'ankitdec329'
+  sonarProjectKey: 'ankitdec329_check-pipeline'
+  sonarProjectName: 'check-pipeline'
+
+stages:
+- stage: SonarCloud_Test
+  displayName: 'SonarCloud Code Analysis'
+
+  jobs:
+  - job: SonarCloud_Scan
+    displayName: 'Run SonarCloud Scan'
+
+    steps:
+    - checkout: self
+      fetchDepth: 0
+
+    - task: SonarCloudPrepare@4
+      displayName: 'Prepare SonarCloud Analysis'
+      inputs:
+        SonarCloud: '$(sonarServiceConnection)'
+        organization: '$(sonarOrganization)'
+        scannerMode: 'cli'
+        configMode: 'manual'
+        cliProjectKey: '$(sonarProjectKey)'
+        cliProjectName: '$(sonarProjectName)'
+        cliSources: '.'
+
+    - task: SonarCloudAnalyze@4
+      displayName: 'Run SonarCloud Analysis'
+
+    - task: SonarCloudPublish@4
+      displayName: 'Publish Quality Gate Result'
+      inputs:
+        pollingTimeoutSec: '300'
+```
