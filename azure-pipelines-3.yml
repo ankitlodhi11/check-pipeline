@@ -9,7 +9,7 @@ stages:
         steps:
         - task: TerraformInstaller@1
           inputs:
-            terraformVersion: '1.13.4'
+            terraformVersion: '1.17.4'
         - task: TerraformTask@5
           inputs:
             provider: 'azurerm'
