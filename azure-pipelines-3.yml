@@ -9,7 +9,7 @@ stages:
         steps:
         - task: TerraformInstaller@1
           inputs:
-            terraformVersion: '1.17.4'
+            terraformVersion: '1.13.4'
         - task: TerraformTask@5
           inputs:
             provider: 'azurerm'
@@ -25,6 +25,7 @@ stages:
             provider: 'azurerm'
             command: 'plan'
             workingDirectory: '$(System.DefaultWorkingDirectory)/environment/dev'
+            environmentServiceNameAzureRM: 'teekwa'
         - task: TerraformTask@5
           inputs:
             provider: 'azurerm'
