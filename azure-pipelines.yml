@@ -16,8 +16,8 @@ stages:
             command: 'init'
             workingDirectory: '$(System.DefaultWorkingDirectory)/environment/dev'
             backendServiceArm: 'teekwa'
-            backendAzureRmResourceGroupName: 'rajeev-state-file'
-            backendAzureRmStorageAccountName: 'ado123492921'
+            backendAzureRmResourceGroupName: 'pipeline-rg'
+            backendAzureRmStorageAccountName: 'pipelinestg123'
             backendAzureRmContainerName: 'tfstate'
             backendAzureRmKey: 'dev.terraform.tfstate'
         - task: PowerShell@2
