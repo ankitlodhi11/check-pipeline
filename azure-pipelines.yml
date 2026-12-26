@@ -19,7 +19,7 @@ stages:
             backendAzureRmResourceGroupName: 'pipeline-rg'
             backendAzureRmStorageAccountName: 'pipelinestg123'
             backendAzureRmContainerName: 'tfstate'
-            backendAzureRmKey: 'dev.terraform.tfstate'
+            backendAzureRmKey: 'prod.terraform.tfstate'
         - task: TerraformTask@5
           inputs:
             provider: 'azurerm'
