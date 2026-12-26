@@ -24,20 +24,30 @@ stages:
           inputs:
             targetType: 'inline'
             script: |
-              $path = "$(System.DefaultWorkingDirectory)\check-pipeline\environment\dev\.terraform\terraform.tfstate"
+              Write-Host "Current Directory:"
+                    Get-Location
               
-                    if (Test-Path $path) {
-                        $data = Get-Content $path -Raw | ConvertFrom-Json
-                        $data.backend.config |
-                          Select-Object resource_group_name,
-                                        storage_account_name,
-                                        container_name,
-                                        key |
-                          Format-List
-                    }
-                    else {
-                        Write-Host "Terraform backend cache not found"
-                    }
+                    Write-Host "System Default Working Directory:"
+                    Write-Host "$(System.DefaultWorkingDirectory)"
+              
+                    Write-Host "Terraform cache files:"
+              
+                    Get-ChildItem "$(System.DefaultWorkingDirectory)" `
+                      -Filter terraform.tfstate `
+                      -Recurse -Force -ErrorAction SilentlyContinue |
+                      ForEach-Object {
+                          Write-Host "FOUND: $($_.FullName)"
+              
+                          $data = Get-Content $_.FullName -Raw | ConvertFrom-Json
+              
+                          Write-Host "Backend:"
+                          $data.backend.config |
+                            Select-Object resource_group_name,
+                                          storage_account_name,
+                                          container_name,
+                                          key |
+                            Format-List
+                      }
         - task: TerraformTask@5
           inputs:
             provider: 'azurerm'
