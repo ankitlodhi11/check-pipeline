@@ -11,12 +11,12 @@ terraform {
     }
   }
 
-  backend "azurerm" {
-    resource_group_name  = "rajeev-state-file"
-    storage_account_name = "ado123492921"
-    container_name       = "tfstate"
-    key                  = "prod.terraform.tfstate"
-  }
+  # backend "azurerm" {
+  #   resource_group_name  = "rajeev-state-file"
+  #   storage_account_name = "ado123492921"
+  #   container_name       = "tfstate"
+  #   key                  = "prod.terraform.tfstate"
+  # }
 }
 
 provider "azurerm" {

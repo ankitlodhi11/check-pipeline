@@ -50,3 +50,27 @@ module "linux_vm" {
   source     = "../../modules/virtual_linux_vm"
   vms        = var.data_vms
 }
+
+module "vnet_peering" {
+  depends_on = [module.virtual_account]
+  source     = "../../modules/vnet_peering"
+  peerings   = var.data_peerings
+}
+
+module "postgresql" {
+  depends_on       = [module.resource_group, module.subnet, module.key_vault, module.vnet_peering]
+  source           = "../../modules/postgresql"
+  postgres_servers = var.data_postgres
+}
+
+module "application_gateway" {
+  depends_on   = [module.resource_group, module.subnet, module.public_ip, module.nic, module.nsg, module.vnet_peering]
+  source       = "../../modules/application_gateway"
+  app_gateways = var.data_appgws
+  backend_ip_addresses = {
+    appgw1 = [
+      module.nic.nic_private_ips["nic1"],
+      module.nic.nic_private_ips["nic2"]
+    ]
+  }
+}
