@@ -12,8 +12,8 @@ terraform {
   }
 
   backend "azurerm" {
-    resource_group_name  = "rajeev-state-file"
-    storage_account_name = "ado123492921"
+    resource_group_name  = "pipeline-rg"
+    storage_account_name = "pipelinestg123"
     container_name       = "tfstate"
     key                  = "dev.terraform.tfstate"
   }
