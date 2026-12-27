@@ -16,7 +16,20 @@ stages:
       - task: PowerShell@2
         inputs:
           targetType: 'inline'
-          script: 'checkov -d'
+          script: |
+            Write-Host "Checking Checkov version..."
+                  checkov --version
+            
+                  Write-Host "Running Checkov Terraform scan..."
+            
+                  checkov -d "$(System.DefaultWorkingDirectory)/environment/dev" --framework terraform --compact
+            
+                  if ($LASTEXITCODE -ne 0) {
+                      Write-Host "Checkov found security issues or scan failed."
+                      exit 1
+                  }
+            
+                  Write-Host "Checkov scan completed successfully."
 - stage: TerraformPlan
   displayName: Terraform Plan
 
