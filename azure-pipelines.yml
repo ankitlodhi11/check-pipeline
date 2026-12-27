@@ -53,7 +53,7 @@ stages:
         backendAzureRmStorageAccountName: 'pipelinestg123'
         backendAzureRmContainerName: 'tfstate'
         backendAzureRmKey: 'prod.terraform.tfstate'
-
+    
     - task: TerraformTask@5
       displayName: Terraform Plan
       inputs:
@@ -62,3 +62,11 @@ stages:
         commandOptions: '-input=false -lock-timeout=60s -detailed-exitcode'
         workingDirectory: '$(System.DefaultWorkingDirectory)/environment/dev'
         environmentServiceNameAzureRM: 'teekwa'
+    - task: PowerShell@2
+      displayName: 'Infracost Cost Estimate'
+      inputs:
+       targetType: 'inline'
+       script: |
+        infracost breakdown --path . --format table
+        env:
+         INFRACOST_CLI_AUTHENTICATION_TOKEN: $(INFRACOST_CLI_AUTHENTICATION_TOKEN)
