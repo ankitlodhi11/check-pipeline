@@ -70,8 +70,29 @@ stages:
       - task: PowerShell@2
         displayName: 'Infracost Cost Estimate'
         inputs:
-            targetType: 'inline'
-            script: |
-              infracost breakdown --path . --format table
+          targetType: 'inline'
+          script: |
+            Write-Host "Checking Infracost version..."
+                      infracost --version
+            
+                      Write-Host "Scanning Terraform Dev environment..."
+            
+                      $path = "$(System.DefaultWorkingDirectory)/environment/dev"
+            
+                      if (!(Test-Path $path)) {
+                          Write-Error "Terraform directory not found: $path"
+                          exit 1
+                      }
+            
+                      Write-Host "Terraform Path: $path"
+            
+                      infracost breakdown --path "$path" --format table
+            
+                      if ($LASTEXITCODE -ne 0) {
+                          Write-Error "Infracost scan failed."
+                          exit 1
+                      }
+            
+                      Write-Host "Infracost scan completed successfully."
         env:
           INFRACOST_CLI_AUTHENTICATION_TOKEN: $(INFRACOST_CLI_AUTHENTICATION_TOKEN)
