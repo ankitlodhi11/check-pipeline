@@ -63,7 +63,7 @@ stages:
         workingDirectory: '$(System.DefaultWorkingDirectory)/environment/dev'
         environmentServiceNameAzureRM: 'teekwa'
 - stage: Infracost
-  displayName: Terraform Plan
+  displayName: Infracost
   jobs:
     - job: 
       steps:
@@ -73,5 +73,5 @@ stages:
             targetType: 'inline'
             script: |
               infracost breakdown --path . --format table
-              env:
-              INFRACOST_CLI_AUTHENTICATION_TOKEN: $(INFRACOST_CLI_AUTHENTICATION_TOKEN)
+        env:
+          INFRACOST_CLI_AUTHENTICATION_TOKEN: $(INFRACOST_CLI_AUTHENTICATION_TOKEN)
