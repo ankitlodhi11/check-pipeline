@@ -62,11 +62,16 @@ stages:
         commandOptions: '-input=false -lock-timeout=60s -detailed-exitcode'
         workingDirectory: '$(System.DefaultWorkingDirectory)/environment/dev'
         environmentServiceNameAzureRM: 'teekwa'
-    - task: PowerShell@2
-      displayName: 'Infracost Cost Estimate'
-      inputs:
-       targetType: 'inline'
-       script: |
-        infracost breakdown --path . --format table
-        env:
-         INFRACOST_CLI_AUTHENTICATION_TOKEN: $(INFRACOST_CLI_AUTHENTICATION_TOKEN)
+- stage: Infracost
+  displayName: Terraform Plan
+  jobs:
+    - job: 
+      steps:
+      - task: PowerShell@2
+        displayName: 'Infracost Cost Estimate'
+        inputs:
+            targetType: 'inline'
+            script: |
+              infracost breakdown --path . --format table
+              env:
+              INFRACOST_CLI_AUTHENTICATION_TOKEN: $(INFRACOST_CLI_AUTHENTICATION_TOKEN)
